@@ -215,6 +215,9 @@
 }
 
 /* ── Site footer (shared across my sites) ───────────────────── */
+/* Filled by ring.js from misoverstood/links-ring. It outputs links,
+   with the current site as a[aria-current="page"], separated by
+   span.sep elements. */
 .site-footer {
   display: flex;
   flex-wrap: wrap;
@@ -230,5 +233,5 @@
   text-decoration: none;
 }
 .site-footer a:hover { color: var(--text); }
-.site-footer-current { color: var(--text); font-weight: 600; }
-.site-footer-sep { color: var(--muted); opacity: .45; }
+.site-footer a[aria-current] { color: var(--text); font-weight: 600; }
+.site-footer .sep { color: var(--muted); opacity: .45; }

@@ -1,24 +1,11 @@
 // ============================================================
-// footer.js — shared site footer, same across all my sites
+// footer.js: shared site footer, same across all my sites
 // ============================================================
-
-const SITES = [
-  { host: 'iseentit.com',      url: 'https://iseentit.com'      },
-  { host: 'thatstheworst.com', url: 'https://thatstheworst.com' },
-  { host: 'flemingdon.org',    url: 'https://flemingdon.org'    },
-  { host: 'muhummud.org',      url: 'https://muhummud.org'      },
-  { host: 'naseema.net',       url: 'https://naseema.net'       },
-];
-
-const CURRENT = 'iseentit.com';
+// The site list, its order and format live in one place:
+//   https://github.com/misoverstood/links-ring (ring.js)
+// ring.js is loaded once in index.html and fills this element
+// whenever a screen renders it. Don't hardcode the list here.
 
 export function siteFooter() {
-  return `
-    <div class="site-footer">
-      ${SITES.map(s => s.host === CURRENT
-        ? `<span class="site-footer-current">${s.host}</span>`
-        : `<a href="${s.url}">${s.host}</a>`
-      ).join('<span class="site-footer-sep">·</span>')}
-    </div>
-  `;
+  return `<nav class="site-footer" data-links-ring aria-label="My other sites"></nav>`;
 }
