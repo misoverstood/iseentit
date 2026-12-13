@@ -7,6 +7,11 @@ DESIGN.md
 # Architecture diagram — kept in the personal docs area, not published
 ARCHITECTURE.html
 
+# Migration output - a full export of the library, so it never goes in a
+# public repo. Migrate-Excel.ps1 writes it here; keep the copy you care about
+# in the personal docs area instead.
+tools/iseentit_import.json
+
 # Windows / editor noise
 Thumbs.db
 desktop.ini
