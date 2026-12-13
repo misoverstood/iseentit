@@ -5,6 +5,7 @@
 import { getTitles } from '../supabase.js';
 import { getUpcomingMovies, getTVShow, img } from '../tmdb.js';
 import { navigate } from '../utils/router.js';
+import { esc } from '../utils/html.js';
 
 const MONTHS = ['January','February','March','April','May','June',
                 'July','August','September','October','November','December'];
@@ -136,12 +137,12 @@ export async function renderCalendar() {
       <div class="section-label">${MONTHS[month].toUpperCase()} RELEASES</div>
       <div id="release-list" style="padding:0 16px 20px;">
         ${monthReleases.length ? monthReleases.map(r => `
-          <div class="release-row" data-type="${r.type}" data-id="${r.tmdb_id}"
+          <div class="release-row" data-type="${esc(r.type)}" data-id="${esc(r.tmdb_id)}"
             style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;">
-            <img src="${img.poster(r.poster_path)}" style="width:40px;height:60px;object-fit:cover;border-radius:6px;flex-shrink:0;" />
+            <img src="${esc(img.poster(r.poster_path))}" style="width:40px;height:60px;object-fit:cover;border-radius:6px;flex-shrink:0;" />
             <div style="flex:1;min-width:0;">
-              <div style="font-weight:700;font-size:13px;">${r.title}</div>
-              <div style="font-size:11px;color:var(--muted);">${r.subtitle}</div>
+              <div style="font-weight:700;font-size:13px;">${esc(r.title)}</div>
+              <div style="font-size:11px;color:var(--muted);">${esc(r.subtitle)}</div>
             </div>
             <div style="text-align:right;flex-shrink:0;">
               <div style="font-size:11px;font-weight:700;">${new Date(r.date + 'T12:00:00').toLocaleDateString('en',{month:'short',day:'numeric'})}</div>

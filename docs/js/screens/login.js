@@ -4,6 +4,7 @@
 
 import { sendOTP, verifyOTP } from '../supabase.js';
 import { siteFooter } from '../components/footer.js';
+import { esc } from '../utils/html.js';
 
 export async function renderLogin(message = '') {
   const app = document.getElementById('app');
@@ -20,7 +21,7 @@ export async function renderLogin(message = '') {
         </div>
 
         <div id="step-email">
-          ${message ? `<div style="color:#e05;font-size:13px;margin-bottom:12px;text-align:center;">${message}</div>` : ''}
+          ${message ? `<div style="color:#e05;font-size:13px;margin-bottom:12px;text-align:center;">${esc(message)}</div>` : ''}
           <div style="font-size:13px;color:var(--muted);margin-bottom:10px;text-align:center;">
             Enter your email to receive a sign-in code
           </div>

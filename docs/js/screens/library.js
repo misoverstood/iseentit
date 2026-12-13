@@ -6,6 +6,7 @@ import { getTitles, updateTitle, deleteTitle } from '../supabase.js';
 import { img } from '../tmdb.js';
 import { navigate } from '../utils/router.js';
 import { STATUSES } from '../utils/status.js';
+import { esc } from '../utils/html.js';
 
 export async function renderLibrary() {
   const app = document.getElementById('app');
@@ -30,15 +31,15 @@ export async function renderLibrary() {
     }
 
     listEl.innerHTML = `<div class="poster-grid">${filtered.map(t => `
-      <div class="poster-card" data-id="${t.id}" data-tmdb="${t.tmdb_id}" data-type="${t.media_type}">
-        <img src="${img.poster(t.poster_path)}" alt="${t.title}" loading="lazy" />
+      <div class="poster-card" data-id="${esc(t.id)}" data-tmdb="${esc(t.tmdb_id)}" data-type="${esc(t.media_type)}">
+        <img src="${esc(img.poster(t.poster_path))}" alt="${esc(t.title)}" loading="lazy" />
         <div class="poster-info">
-          <div class="poster-title">${t.title}</div>
+          <div class="poster-title">${esc(t.title)}</div>
           <div class="poster-year" style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="color:var(--muted);font-size:10px;">${t.year || ''}</span>
+            <span style="color:var(--muted);font-size:10px;">${esc(t.year || '')}</span>
             <span style="font-size:10px;">${t.media_type === 'tv' ? '📺' : '🎬'}</span>
           </div>
-          ${t.user_rating ? `<div class="poster-rating">★ ${t.user_rating}</div>` : ''}
+          ${t.user_rating ? `<div class="poster-rating">★ ${esc(t.user_rating)}</div>` : ''}
         </div>
       </div>
     `).join('')}</div>`;

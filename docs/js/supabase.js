@@ -142,8 +142,21 @@ export async function logMovieWatched(titleId, runtimeMinutes) {
 }
 
 export async function getWatchStats() {
-  const { data } = await db.from('watch_sessions').select('media_type, duration_minutes, watched_at');
-  if (!data) return { totalMinutes: 0, movieMinutes: 0, tvMinutes: 0, byDay: {} };
+  // Paged read. PostgREST caps a single response at the project's max-rows
+  // setting (1000 by default), so a plain select would quietly understate
+  // every total on the dashboard once the history outgrows that.
+  const PAGE = 500;
+  const data = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data: page, error } = await db.from('watch_sessions')
+      .select('media_type, duration_minutes, watched_at')
+      .order('id', { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) { console.error('getWatchStats:', error); break; }
+    if (!page?.length) break;
+    data.push(...page);
+    if (page.length < PAGE) break;
+  }
 
   const totalMinutes = data.reduce((s, r) => s + (r.duration_minutes ?? 0), 0);
   const movieMinutes = data.filter(r => r.media_type === 'movie').reduce((s, r) => s + (r.duration_minutes ?? 0), 0);

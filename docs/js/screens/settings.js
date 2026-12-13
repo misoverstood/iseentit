@@ -82,22 +82,44 @@ export async function renderSettings() {
     window.location.reload();
   });
 
+  // Read an entire table in pages.
+  //
+  // PostgREST caps a single response at the project's max-rows setting (1000
+  // by default), so a plain .select('*') would quietly truncate a backup once
+  // a table outgrows that. Ordering by id keeps the pages stable.
+  const PAGE = 500;
+  async function fetchAll(table) {
+    const rows = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await db.from(table)
+        .select('*')
+        .order('id', { ascending: true })
+        .range(from, from + PAGE - 1);
+      if (error) throw new Error(`${table}: ${error.message}`);
+      rows.push(...(data ?? []));
+      if (!data || data.length < PAGE) return rows;
+    }
+  }
+
   // Export
   document.getElementById('btn-export').addEventListener('click', async () => {
     const btn = document.getElementById('btn-export');
     btn.textContent = 'Exporting…';
     try {
-      const [titles, episodes, sessions] = await Promise.all([
-        db.from('titles').select('*'),
-        db.from('episode_progress').select('*'),
-        db.from('watch_sessions').select('*'),
+      // Supabase resolves with { data, error } rather than throwing, so every
+      // read is checked. A failed query must never produce a file that looks
+      // like a complete backup.
+      const [titles, episode_progress, watch_sessions] = await Promise.all([
+        fetchAll('titles'),
+        fetchAll('episode_progress'),
+        fetchAll('watch_sessions'),
       ]);
       const payload = {
         exported_at: new Date().toISOString(),
         version: 1,
-        titles: titles.data ?? [],
-        episode_progress: episodes.data ?? [],
-        watch_sessions: sessions.data ?? [],
+        titles,
+        episode_progress,
+        watch_sessions,
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -106,10 +128,12 @@ export async function renderSettings() {
       a.download = `iseentit_backup_${new Date().toISOString().slice(0,10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      btn.textContent = 'Export JSON';
+      btn.textContent = `Exported ${titles.length} titles`;
+      setTimeout(() => { btn.textContent = 'Export JSON'; }, 4000);
     } catch (e) {
       btn.textContent = 'Export failed';
       console.error(e);
+      alert(`Export failed, so no backup file was written.\n\n${e.message}`);
     }
   });
 
@@ -125,19 +149,29 @@ export async function renderSettings() {
     btn.textContent = 'Importing…';
     try {
       const payload = JSON.parse(await file.text());
+
       if (payload.titles?.length) {
-        await db.from('titles').upsert(payload.titles, { onConflict: 'tmdb_id,media_type' });
+        const { error } = await db.from('titles')
+          .upsert(payload.titles, { onConflict: 'tmdb_id,media_type' });
+        if (error) throw new Error(`titles: ${error.message}`);
       }
       if (payload.episode_progress?.length) {
-        await db.from('episode_progress').upsert(payload.episode_progress, { onConflict: 'title_id,season_number,episode_number' });
+        const { error } = await db.from('episode_progress')
+          .upsert(payload.episode_progress, { onConflict: 'title_id,season_number,episode_number' });
+        if (error) throw new Error(`episode_progress: ${error.message}`);
       }
       if (payload.watch_sessions?.length) {
-        await db.from('watch_sessions').insert(payload.watch_sessions);
+        const { error } = await db.from('watch_sessions').insert(payload.watch_sessions);
+        if (error) throw new Error(`watch_sessions: ${error.message}`);
       }
       btn.textContent = `Imported ${payload.titles?.length ?? 0} titles`;
     } catch (err) {
       btn.textContent = 'Import failed';
       console.error(err);
+      alert(`Import failed. Rows written before the error are still there.\n\n${err.message}`);
+    } finally {
+      // Let the same file be picked again without reloading the screen.
+      e.target.value = '';
     }
   });
 
@@ -148,9 +182,18 @@ export async function renderSettings() {
     const btn = document.getElementById('btn-clear');
     btn.textContent = 'Clearing…';
     const NIL = '00000000-0000-0000-0000-000000000000';
-    await db.from('watch_sessions').delete().neq('id', NIL);
-    await db.from('episode_progress').delete().neq('id', NIL);
-    await db.from('titles').delete().neq('id', NIL);
-    btn.textContent = 'Cleared';
+    try {
+      // Children first, then parents. Each delete is checked so a refusal
+      // cannot be reported as a successful wipe.
+      for (const table of ['watch_sessions', 'episode_progress', 'titles']) {
+        const { error } = await db.from(table).delete().neq('id', NIL);
+        if (error) throw new Error(`${table}: ${error.message}`);
+      }
+      btn.textContent = 'Cleared';
+    } catch (err) {
+      btn.textContent = 'Clear failed';
+      console.error(err);
+      alert(`Clear failed, and your library may be partly deleted.\n\n${err.message}`);
+    }
   });
 }

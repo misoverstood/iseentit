@@ -4,6 +4,7 @@
 
 import { searchMulti, getTrending, img } from '../tmdb.js';
 import { navigate } from '../utils/router.js';
+import { esc } from '../utils/html.js';
 
 export async function renderSearch() {
   const app = document.getElementById('app');
@@ -43,13 +44,13 @@ export async function renderSearch() {
     }
 
     results.innerHTML = `<div class="poster-grid">${filtered.map(r => `
-      <div class="poster-card" data-id="${r.id}" data-type="${r.media_type}">
-        <img src="${img.poster(r.poster_path)}" alt="${r.title || r.name}" loading="lazy" />
+      <div class="poster-card" data-id="${esc(r.id)}" data-type="${esc(r.media_type)}">
+        <img src="${esc(img.poster(r.poster_path))}" alt="${esc(r.title || r.name)}" loading="lazy" />
         <div class="poster-info">
-          <div class="poster-title">${r.title || r.name}</div>
+          <div class="poster-title">${esc(r.title || r.name)}</div>
           <div class="poster-year" style="display:flex; justify-content:space-between;">
-            <span>${(r.release_date || r.first_air_date || '').slice(0,4)}</span>
-            ${r.vote_average ? `<span class="poster-rating">★ ${r.vote_average.toFixed(1)}</span>` : ''}
+            <span>${esc((r.release_date || r.first_air_date || '').slice(0,4))}</span>
+            ${r.vote_average ? `<span class="poster-rating">★ ${esc(r.vote_average.toFixed(1))}</span>` : ''}
           </div>
         </div>
       </div>

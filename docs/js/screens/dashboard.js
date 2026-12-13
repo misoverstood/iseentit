@@ -6,6 +6,7 @@ import { getTitles, getWatchStats, getEpisodeProgress } from '../supabase.js';
 import { getTVShow, img } from '../tmdb.js';
 import { navigate } from '../utils/router.js';
 import { statusLabel } from '../utils/status.js';
+import { esc } from '../utils/html.js';
 
 export async function renderDashboard() {
   const app = document.getElementById('app');
@@ -97,14 +98,14 @@ export async function renderDashboard() {
         ${watching.map(t => {
           const p = progress[t.id];
           return `
-          <div class="poster-card" style="min-width:100px; max-width:100px;" data-id="${t.tmdb_id}" data-type="${t.media_type}">
-            <img src="${img.poster(t.poster_path)}" alt="${t.title}" loading="lazy" />
+          <div class="poster-card" style="min-width:100px; max-width:100px;" data-id="${esc(t.tmdb_id)}" data-type="${esc(t.media_type)}">
+            <img src="${esc(img.poster(t.poster_path))}" alt="${esc(t.title)}" loading="lazy" />
             <div class="poster-info">
-              <div class="poster-title">${t.title}</div>
+              <div class="poster-title">${esc(t.title)}</div>
               ${p ? `
                 <div class="progress-bar"><div class="progress-bar-fill" style="width:${p.pct}%"></div></div>
                 <div class="poster-year" style="margin-top:3px;">${p.watched} / ${p.total} eps · ${p.pct}%</div>
-              ` : `<div class="poster-year">${t.year ?? ''}</div>`}
+              ` : `<div class="poster-year">${esc(t.year ?? '')}</div>`}
             </div>
           </div>`;
         }).join('')}
@@ -115,11 +116,11 @@ export async function renderDashboard() {
     <div class="section-label">RECENTLY ADDED</div>
     <div class="poster-grid">
       ${titles.slice(0, 8).map(t => `
-        <div class="poster-card" data-id="${t.tmdb_id}" data-type="${t.media_type}">
-          <img src="${img.poster(t.poster_path)}" alt="${t.title}" loading="lazy" />
+        <div class="poster-card" data-id="${esc(t.tmdb_id)}" data-type="${esc(t.media_type)}">
+          <img src="${esc(img.poster(t.poster_path))}" alt="${esc(t.title)}" loading="lazy" />
           <div class="poster-info">
-            <div class="poster-title">${t.title}</div>
-            <div class="poster-year"><span class="badge badge-${t.status}">${statusLabel(t.status)}</span></div>
+            <div class="poster-title">${esc(t.title)}</div>
+            <div class="poster-year"><span class="badge badge-${esc(t.status)}">${esc(statusLabel(t.status))}</span></div>
           </div>
         </div>
       `).join('')}
