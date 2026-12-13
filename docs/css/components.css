@@ -216,7 +216,7 @@
 
 /* ── Site footer (shared across my sites) ───────────────────── */
 /* Filled by ring.js from misoverstood/links-ring. It outputs links,
-   with the current site as a[aria-current="page"], separated by
+   with the current site as a[aria-current] ("page" on home, "true" elsewhere), separated by
    span.sep elements. */
 .site-footer {
   display: flex;
