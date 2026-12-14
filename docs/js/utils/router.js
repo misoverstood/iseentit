@@ -5,6 +5,13 @@
 const routes = {};
 let currentCleanup = null;
 
+// Screens render asynchronously and paint straight into #app, so without a
+// token a slow screen can finish after you have already navigated away and
+// draw itself over the one you asked for. Every navigation takes a token;
+// a handler that finishes holding a stale one is discarded.
+let navToken = 0;
+let renderedPath = null;
+
 export function registerRoute(pattern, handler) {
   routes[pattern] = handler;
 }
@@ -31,6 +38,7 @@ function matchRoute(path) {
 }
 
 async function handleRoute() {
+  const token = ++navToken;
   const path = getCurrentPath();
   const app = document.getElementById('app');
 
@@ -40,12 +48,26 @@ async function handleRoute() {
   }
 
   const matched = matchRoute(path);
-  if (matched) {
-    app.innerHTML = '<div class="loading-spinner"></div>';
-    currentCleanup = await matched.handler(...matched.params) ?? null;
-  } else {
+  if (!matched) {
     app.innerHTML = '<div class="error-state"><p>Page not found.</p></div>';
+    renderedPath = path;
+    return;
   }
+
+  app.innerHTML = '<div class="loading-spinner"></div>';
+  const cleanup = (await matched.handler(...matched.params)) ?? null;
+
+  if (token !== navToken) {
+    // Somebody navigated while this was loading. This screen has already
+    // painted by now, so repaint the route that is actually current, unless
+    // a newer render has beaten us to it.
+    if (typeof cleanup === 'function') cleanup();
+    if (renderedPath !== getCurrentPath()) return handleRoute();
+    return;
+  }
+
+  renderedPath = path;
+  currentCleanup = cleanup;
 }
 
 export function initRouter() {

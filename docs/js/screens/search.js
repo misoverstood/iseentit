@@ -63,14 +63,24 @@ export async function renderSearch() {
     });
   }
 
+  // Typing fires a new search every 300 ms and responses do not come back in
+  // the order they were sent, so a slow early query could otherwise overwrite
+  // the results for what you have since typed. Only the newest token renders.
+  let searchToken = 0;
+
   async function doSearch(query) {
+    const token = ++searchToken;
     results.innerHTML = '<div class="loading-spinner"></div>';
     try {
-      currentResults = query.trim()
+      const data = query.trim()
         ? await searchMulti(query)
         : await getTrending();
+      if (token !== searchToken) return;
+      currentResults = data;
       renderGrid(currentResults);
     } catch (e) {
+      if (token !== searchToken) return;
+      console.error('search:', e);
       results.innerHTML = '<div class="error-state"><p>Search failed. Check your connection.</p></div>';
     }
   }

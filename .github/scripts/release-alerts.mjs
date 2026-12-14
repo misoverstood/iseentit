@@ -29,10 +29,21 @@ const sbHeaders = { apikey: SUPABASE_SERVICE_KEY, Accept: 'application/json' };
 if (SUPABASE_SERVICE_KEY.startsWith('eyJ')) sbHeaders.Authorization = `Bearer ${SUPABASE_SERVICE_KEY}`; // legacy JWT keys need this too
 
 async function getTitles() {
-  const url = `${SUPABASE_URL}/rest/v1/titles?select=id,tmdb_id,media_type,title,status&status=in.(watching,plan_to_watch)`;
-  const r = await fetch(url, { headers: sbHeaders });
-  if (!r.ok) throw new Error(`Supabase ${r.status}: ${await r.text()}`);
-  return r.json();
+  // Page through. PostgREST caps a single response at the project's max-rows
+  // setting, so a plain read would quietly drop titles once the library
+  // outgrows it and this job would stop watching them without saying so.
+  const base = `${SUPABASE_URL}/rest/v1/titles`
+    + `?select=id,tmdb_id,media_type,title,status`
+    + `&status=in.(watching,plan_to_watch)&order=id.asc`;
+  const PAGE = 500;
+  const rows = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const r = await fetch(`${base}&limit=${PAGE}&offset=${offset}`, { headers: sbHeaders });
+    if (!r.ok) throw new Error(`Supabase ${r.status}: ${await r.text()}`);
+    const page = await r.json();
+    rows.push(...page);
+    if (page.length < PAGE) return rows;
+  }
 }
 
 // ── TMDB ──────────────────────────────────────────────────────
@@ -60,6 +71,26 @@ function fmtWhen(dateStr) {
 // ── Main ──────────────────────────────────────────────────────
 const titles = await getTitles();
 console.log(`Loaded ${titles.length} titles`);
+
+// Zero rows is not a quiet day, it is a broken read: a revoked key, a changed
+// policy or an empty library all look the same from here. Fail rather than
+// sit silent.
+if (!titles.length) {
+  console.error('No Watching or Plan to Watch titles came back. Treating this as a failure, not a quiet day.');
+  process.exit(1);
+}
+
+// A failure for every title also looks exactly like a quiet day from the
+// phone, because both send nothing. Count them and fail the run at the end.
+let failures = 0;
+
+function finish(code = 0) {
+  if (failures) {
+    console.error(`${failures} of ${titles.length} titles could not be checked. Marking the run failed so it does not pass for a quiet day.`);
+    process.exit(1);
+  }
+  process.exit(code);
+}
 
 const todayLines = [];
 const upcoming = []; // { when, line }
@@ -95,6 +126,7 @@ for (const t of titles) {
       void matched;
     }
   } catch (err) {
+    failures++;
     console.error(`  ${t.title}: ${err.message}`);
   }
 }
@@ -113,7 +145,7 @@ if (todayLines.length) {
     : 'Nothing releases today and nothing is scheduled on TMDB for your Watching shows or Plan to Watch movies.';
 }
 
-if (!message) { console.log('Nothing today, no notification sent.'); process.exit(0); }
+if (!message) { console.log('Nothing today, no notification sent.'); finish(0); }
 
 console.log(`Sending:\n${title}\n${message.replace(/<\/?b>/g, '')}`);
 
@@ -128,3 +160,4 @@ const r = await fetch('https://api.pushover.net/1/messages.json', { method: 'POS
 const json = await r.json().catch(() => ({}));
 if (!r.ok || json.status !== 1) { console.error('Pushover error:', r.status, json); process.exit(1); }
 console.log('Pushover accepted, request', json.request);
+finish(0);
