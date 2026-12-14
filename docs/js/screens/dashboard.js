@@ -36,6 +36,15 @@ export async function renderDashboard() {
     }
   }));
 
+  // Recently Added fills the width rather than stopping at 8. The poster grid
+  // is auto-fill, so a wide window fits far more per row and a fixed 8 left
+  // most of the last row empty. Steps match the --app-w breakpoints in
+  // main.css so the count changes when the column width does.
+  const recentCount =
+    window.matchMedia('(min-width: 1600px)').matches ? 24 :
+    window.matchMedia('(min-width: 1200px)').matches ? 18 :
+    window.matchMedia('(min-width: 900px)').matches  ? 12 : 8;
+
   // Build weekly bar chart data
   const days = Object.entries(stats.byDay);
   const weekMins = days.reduce((s, [, m]) => s + m, 0);
@@ -115,7 +124,7 @@ export async function renderDashboard() {
     <!-- Recent additions -->
     <div class="section-label">RECENTLY ADDED</div>
     <div class="poster-grid">
-      ${titles.slice(0, 8).map(t => `
+      ${titles.slice(0, recentCount).map(t => `
         <div class="poster-card" data-id="${esc(t.tmdb_id)}" data-type="${esc(t.media_type)}">
           <img src="${esc(img.poster(t.poster_path))}" alt="${esc(t.title)}" loading="lazy" />
           <div class="poster-info">
