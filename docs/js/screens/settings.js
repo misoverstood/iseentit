@@ -89,6 +89,14 @@ export async function renderSettings() {
   // a table outgrows that. Ordering by id keeps the pages stable.
   const PAGE = 500;
   async function fetchAll(table) {
+    // Ask the server how many rows there should be first, then check what we
+    // actually read against it. A stale cached copy of this screen running the
+    // old unpaginated code silently produced a 1,000 row "backup" once, so a
+    // short read must fail loudly rather than download.
+    const { count, error: countError } = await db.from(table)
+      .select('*', { count: 'exact', head: true });
+    if (countError) throw new Error(`${table} count: ${countError.message}`);
+
     const rows = [];
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await db.from(table)
@@ -97,8 +105,13 @@ export async function renderSettings() {
         .range(from, from + PAGE - 1);
       if (error) throw new Error(`${table}: ${error.message}`);
       rows.push(...(data ?? []));
-      if (!data || data.length < PAGE) return rows;
+      if (!data || data.length < PAGE) break;
     }
+
+    if (rows.length !== count) {
+      throw new Error(`${table}: read ${rows.length} rows but the table holds ${count}`);
+    }
+    return rows;
   }
 
   // Export
@@ -125,10 +138,14 @@ export async function renderSettings() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `iseentit_backup_${new Date().toISOString().slice(0,10)}.json`;
+      // Local date, not toISOString(). East of UTC-0 an evening export would
+      // otherwise be stamped with tomorrow's date and look like a newer file.
+      const d = new Date();
+      const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      a.download = `iseentit_backup_${stamp}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      btn.textContent = `Exported ${titles.length} titles`;
+      btn.textContent = `Exported ${titles.length} titles, ${watch_sessions.length} sessions`;
       setTimeout(() => { btn.textContent = 'Export JSON'; }, 4000);
     } catch (e) {
       btn.textContent = 'Export failed';
