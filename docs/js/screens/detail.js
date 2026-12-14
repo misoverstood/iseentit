@@ -32,7 +32,7 @@ export async function renderDetail(mediaType, tmdbId) {
         ? `<img src="${esc(img.backdrop(data.backdrop_path))}" style="width:100%;height:100%;object-fit:cover;opacity:0.5;" />`
         : ''}
       <div style="position:absolute;inset:0;background:linear-gradient(to bottom, transparent 40%, var(--bg) 100%);"></div>
-      <button onclick="history.back()" style="position:absolute;top:16px;left:16px;background:rgba(0,0,0,0.5);border:none;color:white;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;">‹</button>
+      <button id="btn-back" style="position:absolute;top:16px;left:16px;background:rgba(0,0,0,0.5);border:none;color:white;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;">‹</button>
     </div>
 
     <!-- Poster + basic info -->
@@ -94,6 +94,10 @@ export async function renderDetail(mediaType, tmdbId) {
       </div>
     ` : ''}
   `;
+
+  // Back button. Bound here rather than an onclick attribute, which the
+  // Content Security Policy in index.html blocks.
+  app.querySelector('#btn-back')?.addEventListener('click', () => history.back());
 
   // Wire up similar titles
   app.querySelectorAll('.poster-card[data-id]').forEach(card => {

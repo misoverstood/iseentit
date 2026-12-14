@@ -7,6 +7,33 @@
   <meta name="description" content="Personal TV & movie tracker" />
   <meta name="theme-color" content="#E50914" />
 
+  <!--
+    Content Security Policy. Three third-party scripts run in this origin and
+    the origin holds the Supabase session, so this pins what may load and
+    where anything may be sent. The host list was taken from the requests the
+    app actually makes, not from guesswork.
+
+    style-src needs 'unsafe-inline' because the screens use style="" attributes
+    throughout. script-src deliberately does not: there are no inline scripts
+    and no inline handlers, which is what makes an injected <script> or
+    onerror= fail to run even if escaping were ever missed.
+
+    frame-ancestors is omitted on purpose: it is ignored in a meta tag, and
+    GitHub Pages cannot set response headers.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' https://cdn.jsdelivr.net https://misoverstood.github.io https://static.cloudflareinsights.com;
+    connect-src 'self' https://cazhvtvmtucegajvwhwp.supabase.co wss://cazhvtvmtucegajvwhwp.supabase.co https://api.themoviedb.org https://cloudflareinsights.com https://static.cloudflareinsights.com;
+    img-src 'self' data: https://image.tmdb.org;
+    style-src 'self' 'unsafe-inline';
+    font-src 'self';
+    manifest-src 'self';
+    base-uri 'self';
+    form-action 'self';
+    object-src 'none';
+  " />
+
   <!-- Icons -->
   <link rel="icon" href="icons/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png" />
